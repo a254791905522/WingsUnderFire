@@ -1,0 +1,382 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Egg Collector's Market — Match, Fill & Serve!</title>
+    <meta name="description" content="Egg Collector's Market: a fun and fast-paced egg matching puzzle game. Drag, match, fill trays, and beat the timer!">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --yolk: #FFB830;
+            --shell: #FFF5E1;
+            --barn: #E8443A;
+            --grass: #4CAF50;
+            --sky: #42A5F5;
+            --wood: #8D6E4C;
+            --dark: #2D1B0E;
+            --cream: #FFFDF7;
+            --card: rgba(255, 253, 247, 0.92);
+            --shadow: rgba(45, 27, 14, 0.12);
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            font-family: 'Nunito', -apple-system, BlinkMacSystemFont, sans-serif;
+            min-height: 100vh;
+            color: var(--dark);
+            overflow-x: hidden;
+            background: var(--shell);
+            background-image:
+                radial-gradient(ellipse 120% 60% at 50% 0%, rgba(255, 184, 48, 0.2), transparent 60%),
+                radial-gradient(ellipse 80% 50% at 0% 80%, rgba(76, 175, 80, 0.1), transparent 50%),
+                radial-gradient(ellipse 80% 50% at 100% 60%, rgba(66, 165, 245, 0.08), transparent 50%),
+                linear-gradient(180deg, #FFF8EB 0%, var(--shell) 40%, #FFF0D0 100%);
+        }
+
+        .top-bar {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 5px;
+            z-index: 10;
+            background: linear-gradient(90deg, var(--barn), var(--yolk), var(--grass), var(--sky));
+        }
+
+        .eggs-bg {
+            position: fixed;
+            inset: 0;
+            pointer-events: none;
+            z-index: 0;
+            overflow: hidden;
+        }
+
+        .eggs-bg span {
+            position: absolute;
+            font-size: 2rem;
+            opacity: 0.08;
+            animation: float 18s infinite ease-in-out;
+        }
+
+        .eggs-bg span:nth-child(1) { top: 8%; left: 5%; animation-delay: 0s; }
+        .eggs-bg span:nth-child(2) { top: 15%; right: 8%; animation-delay: -3s; font-size: 2.5rem; }
+        .eggs-bg span:nth-child(3) { top: 45%; left: 3%; animation-delay: -7s; }
+        .eggs-bg span:nth-child(4) { top: 60%; right: 4%; animation-delay: -11s; font-size: 1.8rem; }
+        .eggs-bg span:nth-child(5) { top: 82%; left: 10%; animation-delay: -5s; font-size: 2.2rem; }
+        .eggs-bg span:nth-child(6) { top: 30%; right: 15%; animation-delay: -9s; }
+        .eggs-bg span:nth-child(7) { top: 70%; left: 20%; animation-delay: -14s; font-size: 1.6rem; }
+        .eggs-bg span:nth-child(8) { top: 20%; left: 30%; animation-delay: -2s; font-size: 1.4rem; }
+
+        @keyframes float {
+            0%, 100% { transform: translateY(0) rotate(0deg); }
+            25% { transform: translateY(-12px) rotate(5deg); }
+            50% { transform: translateY(6px) rotate(-3deg); }
+            75% { transform: translateY(-8px) rotate(2deg); }
+        }
+
+        .wrap {
+            max-width: 620px;
+            margin: 0 auto;
+            padding: 40px 20px 60px;
+            position: relative;
+            z-index: 1;
+        }
+
+        .hero {
+            background: var(--card);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            border-radius: 32px;
+            border: 2px solid rgba(255, 184, 48, 0.25);
+            box-shadow:
+                0 24px 56px var(--shadow),
+                0 0 0 1px rgba(255, 255, 255, 0.7) inset;
+            padding: 44px 36px 40px;
+            text-align: center;
+        }
+
+        .icon-wrap {
+            display: flex;
+            justify-content: center;
+            margin-bottom: 20px;
+        }
+
+        .app-icon {
+            width: 110px;
+            height: 110px;
+            border-radius: 28px;
+            display: grid;
+            place-items: center;
+            font-size: 3.2rem;
+            background: linear-gradient(145deg, #FFE082, #FFB830, #FF9800);
+            border: 3px solid rgba(255, 255, 255, 0.6);
+            box-shadow:
+                0 16px 40px rgba(255, 152, 0, 0.3),
+                0 0 0 1px rgba(255, 184, 48, 0.4);
+            position: relative;
+            animation: egg-bounce 3s ease-in-out infinite;
+        }
+
+        @keyframes egg-bounce {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-6px); }
+        }
+
+        h1 {
+            font-family: 'Fredoka', sans-serif;
+            font-size: clamp(1.8rem, 5.5vw, 2.5rem);
+            font-weight: 700;
+            line-height: 1.15;
+            color: var(--dark);
+        }
+
+        h1 .highlight {
+            color: var(--barn);
+        }
+
+        .badge {
+            display: inline-block;
+            margin-top: 10px;
+            padding: 6px 16px;
+            border-radius: 999px;
+            font-size: 0.72rem;
+            font-weight: 700;
+            letter-spacing: 0.18em;
+            text-transform: uppercase;
+            color: var(--yolk);
+            background: rgba(255, 184, 48, 0.12);
+            border: 1px solid rgba(255, 184, 48, 0.3);
+        }
+
+        .tagline {
+            margin-top: 16px;
+            font-size: 1.05rem;
+            font-weight: 600;
+            color: rgba(45, 27, 14, 0.72);
+            line-height: 1.6;
+            max-width: 30em;
+            margin-left: auto;
+            margin-right: auto;
+        }
+
+        .tags {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 8px;
+            margin: 22px 0 26px;
+        }
+
+        .tag {
+            padding: 7px 14px;
+            border-radius: 999px;
+            font-size: 0.72rem;
+            font-weight: 700;
+            letter-spacing: 0.05em;
+            text-transform: uppercase;
+        }
+
+        .tag-red { background: rgba(232, 68, 58, 0.12); color: var(--barn); border: 1px solid rgba(232, 68, 58, 0.25); }
+        .tag-green { background: rgba(76, 175, 80, 0.1); color: var(--grass); border: 1px solid rgba(76, 175, 80, 0.25); }
+        .tag-blue { background: rgba(66, 165, 245, 0.1); color: var(--sky); border: 1px solid rgba(66, 165, 245, 0.25); }
+        .tag-wood { background: rgba(141, 110, 76, 0.1); color: var(--wood); border: 1px solid rgba(141, 110, 76, 0.25); }
+
+        .desc {
+            text-align: left;
+            font-size: 0.96rem;
+            line-height: 1.75;
+            color: rgba(45, 27, 14, 0.8);
+            margin-bottom: 26px;
+        }
+
+        .desc strong { color: var(--dark); font-weight: 700; }
+
+        .features {
+            display: grid;
+            gap: 12px;
+            margin-bottom: 28px;
+            text-align: left;
+        }
+
+        .feat {
+            display: flex;
+            gap: 14px;
+            align-items: flex-start;
+            padding: 16px 18px;
+            border-radius: 20px;
+            background: rgba(255, 248, 235, 0.7);
+            border: 1px solid rgba(255, 184, 48, 0.15);
+            transition: transform 0.15s ease;
+        }
+
+        .feat:hover {
+            transform: translateY(-2px);
+        }
+
+        .feat-emoji {
+            flex-shrink: 0;
+            width: 46px;
+            height: 46px;
+            border-radius: 14px;
+            display: grid;
+            place-items: center;
+            font-size: 1.3rem;
+        }
+
+        .fe-1 { background: linear-gradient(135deg, #FFE0B2, #FFCC80); }
+        .fe-2 { background: linear-gradient(135deg, #C8E6C9, #A5D6A7); }
+        .fe-3 { background: linear-gradient(135deg, #BBDEFB, #90CAF9); }
+        .fe-4 { background: linear-gradient(135deg, #FFCDD2, #EF9A9A); }
+
+        .feat h3 {
+            font-family: 'Fredoka', sans-serif;
+            font-size: 1rem;
+            font-weight: 600;
+            color: var(--dark);
+            margin-bottom: 3px;
+        }
+
+        .feat p {
+            font-size: 0.86rem;
+            color: rgba(45, 27, 14, 0.62);
+            line-height: 1.55;
+        }
+
+        .free-note {
+            font-size: 0.88rem;
+            color: rgba(45, 27, 14, 0.5);
+            font-weight: 600;
+            margin-bottom: 22px;
+        }
+
+        .cta {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            padding: 16px 34px;
+            border-radius: 16px;
+            text-decoration: none;
+            font-family: 'Fredoka', sans-serif;
+            font-weight: 600;
+            font-size: 1rem;
+            color: #fff;
+            background: linear-gradient(160deg, var(--barn) 0%, #C62828 100%);
+            box-shadow: 0 12px 32px rgba(232, 68, 58, 0.3);
+            transition: transform 0.2s ease, box-shadow 0.2s ease;
+        }
+
+        .cta:hover {
+            transform: translateY(-2px) scale(1.02);
+            box-shadow: 0 16px 40px rgba(232, 68, 58, 0.35);
+        }
+
+        .cta svg {
+            width: 22px;
+            height: 22px;
+        }
+
+        .foot {
+            margin-top: 28px;
+            padding-top: 20px;
+            border-top: 2px dashed rgba(255, 184, 48, 0.25);
+            font-size: 0.82rem;
+            color: rgba(45, 27, 14, 0.4);
+            font-weight: 600;
+        }
+
+        .foot a {
+            color: var(--wood);
+            text-decoration: none;
+            font-weight: 700;
+        }
+
+        .foot a:hover { text-decoration: underline; }
+
+        @media (max-width: 520px) {
+            .hero { padding: 32px 22px 30px; border-radius: 24px; }
+            .app-icon { width: 90px; height: 90px; font-size: 2.6rem; }
+        }
+    </style>
+</head>
+
+<body>
+    <div class="top-bar" aria-hidden="true"></div>
+    <div class="eggs-bg" aria-hidden="true">
+        <span>🥚</span><span>🐣</span><span>🥚</span><span>🐔</span>
+        <span>🥚</span><span>🐣</span><span>🥚</span><span>🐔</span>
+    </div>
+
+    <div class="wrap">
+        <article class="hero">
+            <div class="icon-wrap">
+                <div class="app-icon" aria-hidden="true">🥚</div>
+            </div>
+
+            <h1>Egg Collector's <span class="highlight">Market</span></h1>
+            <span class="badge">Fast-Paced Puzzle Fun</span>
+            <p class="tagline">Match eggs, fill trays, and serve customers before time runs out! Run the busiest egg shop in town.</p>
+
+            <div class="tags">
+                <span class="tag tag-red">Puzzle Game</span>
+                <span class="tag tag-green">Match & Sort</span>
+                <span class="tag tag-blue">iPhone & iPad</span>
+                <span class="tag tag-wood">Ages 4+</span>
+            </div>
+
+            <div class="desc">
+                <p><strong>Egg Collector's Market</strong> is a colorful and addictive puzzle game where you manage a bustling egg shop! Eggs are arranged on a wall, and eager customers arrive requesting specific colored egg trays. Your job? <strong>Drag and match pairs of eggs</strong> from the wall and send them into the correct trays as fast as you can.</p>
+                <p style="margin-top:14px">Every level brings new challenges with tighter timers and trickier orders. Use powerful <strong>boosts</strong> like <strong>+Timer</strong> to buy precious seconds and <strong>Skip Level</strong> to leap past the toughest stages. Keep your market running, beat the clock, and become the ultimate egg collector!</p>
+            </div>
+
+            <div class="features">
+                <div class="feat">
+                    <div class="feat-emoji fe-1">🎯</div>
+                    <div>
+                        <h3>Drag & Match</h3>
+                        <p>Quickly pair matching eggs from the wall and sort them into the right colored trays to fill customer orders.</p>
+                    </div>
+                </div>
+                <div class="feat">
+                    <div class="feat-emoji fe-2">⏱️</div>
+                    <div>
+                        <h3>Beat the Clock</h3>
+                        <p>Race against the timer on every level — the faster you match, the higher your score and the smoother your market runs.</p>
+                    </div>
+                </div>
+                <div class="feat">
+                    <div class="feat-emoji fe-3">🚀</div>
+                    <div>
+                        <h3>Power Boosts</h3>
+                        <p>Use +Timer to extend your countdown or Skip Level to jump past a tricky stage and keep the momentum going.</p>
+                    </div>
+                </div>
+                <div class="feat">
+                    <div class="feat-emoji fe-4">📈</div>
+                    <div>
+                        <h3>Endless Levels</h3>
+                        <p>Progress through increasingly challenging stages with more colors, faster customers, and bigger tray orders.</p>
+                    </div>
+                </div>
+            </div>
+
+            <p class="free-note">Free on the App Store · Requires iOS 15.0 or later · iPhone, iPad & iPod touch</p>
+
+            <a href="https://apps.apple.com/us/app/egg-collectors-market/id6761897195?uo=4" class="cta" target="_blank" rel="noopener noreferrer">
+                <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M18.71 19.5c-.83 1.24-1.71 2.45-3.05 2.47-1.34.03-1.77-.79-3.29-.79-1.53 0-2 .77-3.27.82-1.31.05-2.3-1.32-3.14-2.53C4.25 17 2.94 12.45 4.7 9.39c.87-1.52 2.43-2.48 4.12-2.51 1.28-.02 2.5.87 3.29.87.78 0 2.26-1.07 3.81-.91.65.03 2.47.26 3.64 1.98-.09.06-2.17 1.28-2.15 3.81.03 3.02 2.65 4.03 2.68 4.04-.03.07-.42 1.44-1.38 2.83M13 3.5c.73-.83 1.94-1.46 2.94-1.5.13 1.17-.34 2.35-1.04 3.19-.69.85-1.83 1.51-2.95 1.42-.15-1.15.41-2.35 1.05-3.11z"/></svg>
+                Download Free
+            </a>
+
+            <div class="foot">
+                <a href="privacy.html">Privacy Policy</a> · © 2026 Egg Collector's Market
+            </div>
+        </article>
+    </div>
+</body>
+
+</html>
